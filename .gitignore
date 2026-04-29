@@ -1,0 +1,56 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.eggs/
+*.egg
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# DevAgent data (local state)
+.devagent/audit/
+.devagent/memory/*.md
+.devagent/config.yaml
+
+# Local configuration (workspace-specific, never pushed)
+local/
+
+# Secrets — NEVER commit these
+.env
+.env.*
+*.pem
+*.key
+credentials.json
+secrets.yaml
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.backup
+*.tfvars
+
+# Test artifacts
+.coverage
+htmlcov/
+test-results.xml
+coverage.xml
+
+# Docker
+*.log

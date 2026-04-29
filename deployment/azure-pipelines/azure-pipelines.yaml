@@ -1,0 +1,179 @@
+# Azure DevOps CI/CD Pipeline for DevAgent
+# Triggers on push to main and PRs
+
+trigger:
+  branches:
+    include:
+      - main
+      - release/*
+  paths:
+    exclude:
+      - docs/*
+      - "*.md"
+
+pr:
+  branches:
+    include:
+      - main
+
+variables:
+  pythonVersion: "3.12"
+  acrName: "devagentacr"  # Your Azure Container Registry
+  imageName: "devagent"
+  containerAppName: "devagent-prod-app"
+  resourceGroup: "devagent-prod-rg"
+
+stages:
+  # =========================================================================
+  # Stage 1: Test
+  # =========================================================================
+  - stage: Test
+    displayName: "Lint & Test"
+    jobs:
+      - job: LintAndTest
+        pool:
+          vmImage: "ubuntu-latest"
+        steps:
+          - task: UsePythonVersion@0
+            inputs:
+              versionSpec: $(pythonVersion)
+
+          - script: |
+              pip install -e ".[dev]"
+            displayName: "Install dependencies"
+
+          - script: |
+              ruff check devagent/ tests/
+            displayName: "Lint with ruff"
+
+          - script: |
+              mypy devagent/ --ignore-missing-imports
+            displayName: "Type check with mypy"
+
+          - script: |
+              pytest tests/unit/ -v --cov=devagent --cov-report=xml --junitxml=test-results.xml
+            displayName: "Run unit tests"
+
+          - task: PublishTestResults@2
+            inputs:
+              testResultsFormat: "JUnit"
+              testResultsFiles: "test-results.xml"
+            condition: always()
+
+          - task: PublishCodeCoverageResults@2
+            inputs:
+              summaryFileLocation: "coverage.xml"
+            condition: always()
+
+  # =========================================================================
+  # Stage 2: Security Scan
+  # =========================================================================
+  - stage: SecurityScan
+    displayName: "Security Scan"
+    dependsOn: Test
+    jobs:
+      - job: SecurityScan
+        pool:
+          vmImage: "ubuntu-latest"
+        steps:
+          - task: UsePythonVersion@0
+            inputs:
+              versionSpec: $(pythonVersion)
+
+          - script: |
+              pip install bandit safety
+              bandit -r devagent/ -f json -o bandit-report.json || true
+              safety check --json --output safety-report.json || true
+            displayName: "Run security scans"
+
+          - task: PublishBuildArtifacts@1
+            inputs:
+              pathToPublish: "bandit-report.json"
+              artifactName: "security-reports"
+            condition: always()
+
+  # =========================================================================
+  # Stage 3: Build & Push Docker Image
+  # =========================================================================
+  - stage: Build
+    displayName: "Build & Push"
+    dependsOn: SecurityScan
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    jobs:
+      - job: BuildAndPush
+        pool:
+          vmImage: "ubuntu-latest"
+        steps:
+          - task: Docker@2
+            displayName: "Build image"
+            inputs:
+              command: build
+              repository: $(imageName)
+              dockerfile: deployment/docker/Dockerfile
+              tags: |
+                $(Build.BuildId)
+                latest
+
+          - task: Docker@2
+            displayName: "Push to ACR"
+            inputs:
+              command: push
+              containerRegistry: $(acrName)
+              repository: $(imageName)
+              tags: |
+                $(Build.BuildId)
+                latest
+
+  # =========================================================================
+  # Stage 4: Deploy to Staging
+  # =========================================================================
+  - stage: DeployStaging
+    displayName: "Deploy Staging"
+    dependsOn: Build
+    jobs:
+      - deployment: DeployStaging
+        environment: staging
+        pool:
+          vmImage: "ubuntu-latest"
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - task: AzureCLI@2
+                  displayName: "Deploy to Container Apps (staging)"
+                  inputs:
+                    azureSubscription: "azure-service-connection"
+                    scriptType: bash
+                    scriptLocation: inlineScript
+                    inlineScript: |
+                      az containerapp update \
+                        --name devagent-staging-app \
+                        --resource-group devagent-staging-rg \
+                        --image $(acrName).azurecr.io/$(imageName):$(Build.BuildId)
+
+  # =========================================================================
+  # Stage 5: Deploy to Production (manual approval)
+  # =========================================================================
+  - stage: DeployProd
+    displayName: "Deploy Production"
+    dependsOn: DeployStaging
+    jobs:
+      - deployment: DeployProd
+        environment: production  # Requires manual approval in Azure DevOps
+        pool:
+          vmImage: "ubuntu-latest"
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - task: AzureCLI@2
+                  displayName: "Deploy to Container Apps (prod)"
+                  inputs:
+                    azureSubscription: "azure-service-connection"
+                    scriptType: bash
+                    scriptLocation: inlineScript
+                    inlineScript: |
+                      az containerapp update \
+                        --name $(containerAppName) \
+                        --resource-group $(resourceGroup) \
+                        --image $(acrName).azurecr.io/$(imageName):$(Build.BuildId)

@@ -1,0 +1,29 @@
+name: debug
+description: Debug an error or failing test by analyzing code, logs, and stack traces
+trigger_patterns:
+  - "^/debug"
+  - "debug (this|the|my)"
+  - "why is .* (failing|broken|erroring|crashing)"
+  - "fix (this|the) (error|bug|issue|crash)"
+  - "stack trace"
+  - "traceback"
+prompt_template: |
+  Debug the issue described by the user. Follow this systematic approach:
+
+  1. **Understand the error**: Read the error message, stack trace, or failing test output
+  2. **Locate the source**: Use Grep and ReadFile to find the relevant code
+  3. **Trace the execution**: Read surrounding code to understand control flow
+  4. **Identify the root cause**: Don't just fix the symptom
+  5. **Propose a fix**: Make the minimal change that fixes the issue
+  6. **Verify**: If there are tests, suggest running them to confirm
+
+  User request: {user_message}
+tools_required:
+  - ReadFile
+  - Grep
+  - Bash
+  - GitOps
+examples:
+  - "/debug TypeError: Cannot read properties of undefined"
+  - "why is the login test failing?"
+  - "debug this stack trace: ..."

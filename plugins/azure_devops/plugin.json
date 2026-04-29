@@ -1,0 +1,9 @@
+{
+    "name": "azure-devops",
+    "version": "1.0.0",
+    "description": "Azure DevOps integration — pipelines, work items, repos, and boards",
+    "author": "DevAgent Team",
+    "tools": [],
+    "skills_dir": "skills",
+    "hooks": {}
+}

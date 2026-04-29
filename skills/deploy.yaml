@@ -1,0 +1,29 @@
+name: deploy
+description: Trigger and monitor CI/CD pipeline deployment
+trigger_patterns:
+  - "^/deploy"
+  - "deploy (to |this |the )?"
+  - "trigger (the )?(pipeline|build|release)"
+  - "run (the )?(CI|CD|pipeline)"
+prompt_template: |
+  Help the user trigger and monitor a deployment:
+
+  1. Check git status — ensure working tree is clean
+  2. Identify the CI/CD system (Azure DevOps or GitHub Actions)
+  3. List available pipelines/workflows
+  4. Trigger the appropriate pipeline for the target environment
+  5. Monitor the build status and report results
+  6. If the build fails, fetch logs and help debug
+
+  IMPORTANT: Always confirm with the user before triggering a deployment.
+
+  User request: {user_message}
+tools_required:
+  - GitOps
+  - AzureDevOps
+  - GitHub
+  - Bash
+examples:
+  - "/deploy staging"
+  - "trigger the CI pipeline"
+  - "deploy to production"

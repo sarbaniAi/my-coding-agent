@@ -1,0 +1,27 @@
+name: commit
+description: Create a well-formatted git commit with a descriptive message
+trigger_patterns:
+  - "^/commit"
+  - "commit (these |my |the )?(changes|files)"
+  - "create a commit"
+prompt_template: |
+  Create a git commit for the current changes:
+
+  1. Run `git status` to see what's changed
+  2. Run `git diff` to review the actual changes
+  3. Run `git log --oneline -5` to match the repo's commit style
+  4. Stage the appropriate files (be specific, avoid `git add .`)
+  5. Write a concise commit message:
+     - Start with a verb (Add, Fix, Update, Remove, Refactor)
+     - Summarize the "why" not the "what"
+     - Keep the first line under 72 characters
+  6. Do NOT commit .env files, credentials, or generated artifacts
+  7. Do NOT push unless explicitly asked
+
+  User request: {user_message}
+tools_required:
+  - GitOps
+  - Bash
+examples:
+  - "/commit"
+  - "commit my changes with a good message"

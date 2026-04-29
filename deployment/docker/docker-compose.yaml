@@ -1,0 +1,38 @@
+# Docker Compose for local development and testing
+version: "3.9"
+
+services:
+  devagent-api:
+    build:
+      context: ../..
+      dockerfile: deployment/docker/Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      - AZURE_OPENAI_ENDPOINT=${AZURE_OPENAI_ENDPOINT:-}
+      - AZURE_OPENAI_API_KEY=${AZURE_OPENAI_API_KEY:-}
+      - AZURE_OPENAI_DEPLOYMENT=${AZURE_OPENAI_DEPLOYMENT:-}
+      - AZURE_TENANT_ID=${AZURE_TENANT_ID:-}
+      - AZURE_CLIENT_ID=${AZURE_CLIENT_ID:-}
+      - DEVAGENT_PERMISSION_MODE=${DEVAGENT_PERMISSION_MODE:-local}
+    volumes:
+      - workspace:/workspace
+      - devagent-data:/home/devagent/.devagent
+    restart: unless-stopped
+
+  # Optional: Cosmos DB emulator for local testing
+  cosmos-emulator:
+    image: mcr.microsoft.com/cosmosdb/linux/azure-cosmos-emulator:latest
+    ports:
+      - "8081:8081"
+      - "10251-10254:10251-10254"
+    environment:
+      - AZURE_COSMOS_EMULATOR_PARTITION_COUNT=10
+      - AZURE_COSMOS_EMULATOR_ENABLE_DATA_PERSISTENCE=true
+    profiles:
+      - full  # Only start with: docker compose --profile full up
+
+volumes:
+  workspace:
+  devagent-data:

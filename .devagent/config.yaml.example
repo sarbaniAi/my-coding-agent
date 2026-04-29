@@ -1,0 +1,50 @@
+# DevAgent Configuration
+# =====================
+# Copy this file to .devagent/config.yaml and fill in your values.
+# The actual config.yaml is gitignored — it stays local.
+#
+#   cp .devagent/config.yaml.example .devagent/config.yaml
+
+model:
+  provider: claude                          # claude | azure-openai
+  name: claude-sonnet-4-20250514       # Default model
+  fallback: ""                              # Fallback provider (optional)
+  temperature: 0                            # 0 = deterministic
+  max_tokens: 8192
+
+permissions:
+  mode: local                               # ask | read-only | local | autonomous
+  allow_list:
+    - ReadFile
+    - Glob
+    - Grep
+    - GitOps
+  deny_list: []
+
+memory:
+  enabled: true
+  storage: file                             # file | cosmos
+
+plugins:
+  dirs: []                                  # Additional plugin directories
+
+skills:
+  dirs: []                                  # Additional skill directories
+
+auth:
+  enabled: false                            # Enable Azure Entra ID auth
+  tenant_id: "<YOUR_AZURE_TENANT_ID>"       # Azure AD tenant ID
+  client_id: "<YOUR_AZURE_CLIENT_ID>"       # App registration client ID
+
+integrations:
+  github: true                              # Enable GitHub CLI integration
+  azure_devops:
+    enabled: false                          # Enable Azure DevOps integration
+    org_url: "<YOUR_AZDO_ORG_URL>"          # https://dev.azure.com/your-org
+
+data_residency:
+  region: ""                                # e.g., westeurope, eastus
+  force_regional_llm: false                 # Force LLM through regional proxy
+
+telemetry:
+  enabled: true                             # Track usage and costs

@@ -1,0 +1,30 @@
+name: review
+description: Review code changes for bugs, security vulnerabilities, and best practices
+trigger_patterns:
+  - "^/review"
+  - "review (my |the |this )?(code|changes|diff|PR)"
+  - "code review"
+  - "check (my |the )?code"
+prompt_template: |
+  Perform a thorough code review of the current changes in this repository.
+
+  Steps:
+  1. Run `git diff` to see current changes (staged and unstaged)
+  2. Read the changed files to understand context
+  3. Analyze for:
+     - **Bugs**: Logic errors, off-by-one, null/undefined access, race conditions
+     - **Security**: Injection, XSS, credential exposure, insecure defaults (OWASP Top 10)
+     - **Performance**: N+1 queries, unnecessary allocations, missing indexes
+     - **Maintainability**: Naming, complexity, dead code, missing error handling
+  4. Provide specific, actionable feedback with file:line references
+  5. Suggest fixes where appropriate
+
+  User request: {user_message}
+tools_required:
+  - GitOps
+  - ReadFile
+  - Grep
+examples:
+  - "/review"
+  - "review my changes before I push"
+  - "code review the last commit"
